@@ -202,6 +202,12 @@ Aby uzyskać najlepsze wrażenia dźwiękowe, wykonaj poniższe kroki.
 
 ---
 
+### 🔢 Moduł Magiska: unikalny numer seryjny USB
+
+Wiele tańszych urządzeń z MediaTek (w tym G88) ma domyślnie ten sam, generyczny numer seryjny USB `0123456789ABCDEF`. Uniemożliwia to podłączenie dwóch takich urządzeń naraz do jednego komputera (kolizja w `adb devices`).
+
+Moduł `g88_serial_persist.zip` (w tym repo) ustawia unikalny numer seryjny przy każdym starcie systemu (przez configfs USB gadget). Instalacja: Magisk → Moduły → Zainstaluj z pamięci → wybierz `g88_serial_persist.zip` → reboot.
+
 ### 🛠️ Co jeszcze można zrobić?
 
 - 📱 Project Treble: portowanie nowszego, czystego Androida (GSI).
@@ -488,6 +494,12 @@ To get the best audio experience, follow these steps
 ---
 
   
+
+# 🔢 Magisk Module: Unique USB Serial Number
+
+Many cheaper MediaTek devices (G88 included) ship with the same generic USB serial number `0123456789ABCDEF` by default. This makes it impossible to connect two such devices to the same computer at once (collision in `adb devices`).
+
+The `g88_serial_persist.zip` module (in this repo) sets a unique serial number on every boot (via the configfs USB gadget). Install: Magisk → Modules → Install from storage → select `g88_serial_persist.zip` → reboot.
 
 # 🛠️ What else can be done?
 
