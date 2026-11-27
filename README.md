@@ -6,6 +6,11 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
+> [!TIP]
+> ☕ Jeśli pomogłem, postaw mi kawę, poświęciłem na to kilka wieczorów :) https://tipped.pl/pmcmalec
+>
+> ☕ If I helped, give me a tip, I spent several evenings on it :) https://tipped.pl/pmcmalec
+
 > ⚠️ **Unlock Bootloader = WIPE ALL DATA.** ⚠️
 
 > **Backup your important files** before proceeding. **Proceed at your own risk**! If you do something wrong or your device gets damaged, **I'm not responsible**. Although I bricked it three times while creating this repo and managed to rescue it using Flash Tool :)
