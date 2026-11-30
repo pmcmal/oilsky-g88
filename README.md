@@ -213,6 +213,12 @@ Wiele tańszych urządzeń z MediaTek (w tym G88) ma domyślnie ten sam, generyc
 
 Moduł `g88_serial_persist.zip` (w tym repo) ustawia unikalny numer seryjny przy każdym starcie systemu (przez configfs USB gadget). Instalacja: Magisk → Moduły → Zainstaluj z pamięci → wybierz `g88_serial_persist.zip` → reboot.
 
+### 📵 Moduł Magiska: wyłączenie modemu + pilnowanie Vipera
+
+G88 nie ma karty SIM, a modem (MD1) co ok. 15 s wpada w wyjątek i jest resetowany (`ccci_mdinit` / `gsm0710muxd`), co wybudza CPU. Moduł `oilsky_modem_viper_keep.zip` (w tym repo) zatrzymuje te usługi po starcie systemu, a ponadto pilnuje procesu Viper4Android: gdy Android go zabije, MTK blokuje jego ponowny start przez broadcast i efekt znika (głośność nagle rośnie), więc moduł wznawia aplikację (start aktywności i powrót) i wyłącza ją z oszczędzania. Instalacja: Magisk → Moduły → Zainstaluj z pamięci → wybierz `oilsky_modem_viper_keep.zip` → reboot. Odwracalny: `touch /data/adb/modules/oilsky_modem_viper_keep/disable`.
+
+Moduł `allapps_doze_whitelist.zip` (w tym repo) przy każdym starcie dodaje wszystkie zainstalowane aplikacje użytkownika do whitelisty Doze i pozwala im działać w tle.
+
 ### 🛠️ Co jeszcze można zrobić?
 
 - 📱 Project Treble: portowanie nowszego, czystego Androida (GSI).
@@ -505,6 +511,12 @@ To get the best audio experience, follow these steps
 Many cheaper MediaTek devices (G88 included) ship with the same generic USB serial number `0123456789ABCDEF` by default. This makes it impossible to connect two such devices to the same computer at once (collision in `adb devices`).
 
 The `g88_serial_persist.zip` module (in this repo) sets a unique serial number on every boot (via the configfs USB gadget). Install: Magisk → Modules → Install from storage → select `g88_serial_persist.zip` → reboot.
+
+# 📵 Magisk Module: modem off + Viper keepalive
+
+The G88 has no SIM, and its modem (MD1) crashes and is reset every ~15 s (`ccci_mdinit` / `gsm0710muxd`), waking the CPU. The `oilsky_modem_viper_keep.zip` module (in this repo) stops these services after boot and also keeps the Viper4Android process alive: when Android kills it, MTK blocks its restart via broadcast and the effect disappears (the volume suddenly gets louder), so the module restarts the app (launches the activity and goes back) and exempts it from standby. Install: Magisk → Modules → Install from storage → select `oilsky_modem_viper_keep.zip` → reboot. Reversible: `touch /data/adb/modules/oilsky_modem_viper_keep/disable`.
+
+The `allapps_doze_whitelist.zip` module (in this repo) adds every user-installed app to the Doze whitelist on every boot and lets it run in the background.
 
 # 🛠️ What else can be done?
 
