@@ -32,6 +32,7 @@
 - Firmware i narzędzia (kilka wskazówek i plików)
 - Patchowanie pliku audio_policy.xml
 - Instalacja Viper4Android (korektor i efekty audio)
+- Kolejność instalacji modułów i weryfikacja, wskazówki i odkrycia, co jeszcze można wycisnąć
 - Bonus i plany na przyszłość (może pomożesz?)
 
 ---
@@ -218,6 +219,51 @@ Moduł `g88_serial_persist.zip` (w tym repo) ustawia unikalny numer seryjny przy
 G88 nie ma karty SIM, a modem (MD1) co ok. 15 s wpada w wyjątek i jest resetowany (`ccci_mdinit` / `gsm0710muxd`), co wybudza CPU. Moduł `oilsky_modem_viper_keep.zip` (w tym repo) zatrzymuje te usługi po starcie systemu, a ponadto pilnuje procesu Viper4Android: gdy Android go zabije, MTK blokuje jego ponowny start przez broadcast i efekt znika (głośność nagle rośnie), więc moduł wznawia aplikację (start aktywności i powrót) i wyłącza ją z oszczędzania. Instalacja: Magisk → Moduły → Zainstaluj z pamięci → wybierz `oilsky_modem_viper_keep.zip` → reboot. Odwracalny: `touch /data/adb/modules/oilsky_modem_viper_keep/disable`.
 
 Moduł `allapps_doze_whitelist.zip` (w tym repo) przy każdym starcie dodaje wszystkie zainstalowane aplikacje użytkownika do whitelisty Doze i pozwala im działać w tle.
+
+### 🧭 Kolejność instalacji modułów i weryfikacja
+
+Root i odblokowanie bootloadera opisują sekcje wyżej. Po nich:
+
+**Zrób kopię zapasową przed modułami.** Zrzut `boot_a` przez mtkclient w trybie BROM (`mtk r boot_a boot_a.bin`) i najlepiej wszystkich partycji (`mtk rl <katalog>`). Pamiętaj, że w razie braku slotu zapasowego ratunkiem jest właśnie BROM i ta kopia.
+
+**Kolejność** (Magisk → Moduły → Zainstaluj z pamięci), jeden reboot na końcu:
+1. `g88_serial_persist.zip` — unikalny serial USB (przydatne przy kilku urządzeniach MTK).
+2. `aml.zip` / `acp.zip` / `overlayfs.zip` — jak w sekcjach o audio_policy i Viperze powyżej.
+3. Viper4Android (patrz sekcja „Instalacja Viper4Android").
+4. `allapps_doze_whitelist.zip` — mniej zacinania po zgaszeniu ekranu.
+5. `oilsky_modem_viper_keep.zip` — koniec pętli resetów modemu i pilnowanie Vipera.
+
+Zestaw modułów na moim G88 (stan z 30.11.2026): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
+
+**Weryfikacja** (wszystko przez `adb shell su -c "..."`):
+- Modem zatrzymany: `getprop init.svc.ccci_mdinit` → `stopped`, a w `dmesg` nie przybywa `MD exception`.
+- Viper żyje: `pidof com.wstxda.viper4android`.
+- Efekt podpięty podczas grania: `dumpsys media.audio_flinger | grep "Effect Chains"` (liczba większa od zera = efekt aktywny); **zawsze potwierdź na słuch, na słuchawkach**.
+- Underruny (trzaski): `dumpsys media.audio_flinger`, sekcja `AudioOut_D`, linie `underruns=` i `raw underrun counters`.
+
+**Gdy moduł przeszkadza:** `touch /data/adb/modules/<id>/disable` i reboot albo wyłącz go w aplikacji Magisk. Gdy urządzenie nie wstaje: [BROM i mtkclient](https://github.com/bkerler/mtkclient) (patrz sekcja o wyciąganiu `boot.img`) albo Flash Tool.
+
+### 💡 Wskazówki i odkrycia
+
+Sprawdzone na G88 (30.11.2026, firmware `R04_62_HIFI_4_32_4.02inch_NV3051F_H411_20251204`); G88 i ZAQE P30 to ta sama baza oprogramowania MT6765, więc wiele ustaleń jest wspólnych (patrz [zaqe-p30](https://github.com/pmcmal/zaqe-p30), tam jest ich więcej).
+- **Modem w pętli.** Bez karty SIM modem MD1 co ok. 15 s wpada w wyjątek i jest resetowany (`RILMUXD`, `ccci_mdinit`), co wybudza CPU. Zatrzymanie usług (moduł `oilsky_modem_viper_keep`) kończy pętlę.
+- **MTK blokuje start procesów przez broadcast** (`suppress to start process of staticReceiver`). Gdy Android zabije aplikację Viper4Android, zwykły broadcast jej nie wznowi; pomaga start aktywności i powrót przyciskiem Wstecz.
+- **Bez Vipera głośność skacze** (znika jego preamp i limiter). Trzymaj głośność nisko na słuchawkach, dopóki nie masz pewności, że efekt działa.
+- **`loadavg` ok. 13 przy bezczynnym systemie to nie jest obciążenie.** Na G88 mierzyłem 13,1 przy znacznej bezczynności CPU. Do oceny obciążenia używaj `top` i `/proc/pressure/*`.
+- **Bufor miksera.** `AudioOut_D` (48 kHz) ma bufor HAL 256 ramek (ok. 5 ms), `AudioOut_15` (44,1 kHz) 2048 ramek.
+- **Wątki audio.** `AudioOut_D` i `AudioOut_15` działają jako zwykłe wątki CFS (`SCHED_OTHER`, nice −19); tylko `FastMixer` ma `SCHED_FIFO` (prio 3). Warto zauważyć, że tak jest **mimo zainstalowanego modułu audio-jitter-silencer**. Na P30 testuję eksperymentalny moduł `zaqe_audio_rt.zip` ([repo zaqe-p30](https://github.com/pmcmal/zaqe-p30)), który nadaje `AudioOut_*` `SCHED_FIFO` prio 2; jest generyczny (wątki nazywają się tak samo), ale **na G88 go nie testowałem** i jego wpływu na słuch nie zweryfikowałem nawet na P30. Składnia toybox to `chrt -f -p PID PRIO`.
+- **ES9018** jest zasilany tylko podczas odtwarzania; zapis do `/proc/es9018*` powoduje panic jądra (potwierdzone na P30).
+- **Pierwszy start po odblokowaniu** i każdy start pokazują `orange state` (ok. 5 s opóźnienia w `lk`). Usunięcie wymaga patchowania `lk` przez BROM i jest ryzykowne — nie zrobione.
+
+### 🌐 Co jeszcze można wycisnąć (z przeglądu sieci, nieprzetestowane na G88)
+
+To są opisy autorów modułów; **nie testowałem ich na tym urządzeniu**, więc traktuj to jako listę pomysłów.
+- [Audio misc settings](https://github.com/Magisk-Modules-Alt-Repo/audio-misc-settings) — lepszy resampler AudioFlinger, ale wyłącza framework efektów, więc **psuje Viper4Android**.
+- [Audio jitter silencer](https://github.com/yzyhk904/audio-jitter-silencer) — podnosi priorytet audioservera i dostraja bufory (u mnie zainstalowany).
+- [Hi-Res Audio](https://awesome.ecosyste.ms/projects/github.com%2Fadivenxnataly%2Fhi-resaudio) (MediaTek) — odblokowanie do 32 bit/192 kHz w polityce audio; zysk wątpliwy, bo ścieżka już deklaruje PCM do 192 kHz.
+- [USB Samplerate Unlocker](https://magisk-web.pages.dev/modules/usb-samplerate-unlocker/) i [Audio samplerate changer](https://magisk-web.pages.dev/modules/audio-samplerate-changer) — dla zewnętrznego DAC USB, nie dla wbudowanego ES9018.
+- Moduły „performance" ([Uperf](https://ximitime.com/double-your-android-gaming-performance-with-the-uperf-module-5942/), [PerfMTK](https://awesome.ecosyste.ms/projects/github.com%2FJUANIMAN%2FPerfMTK), [LKT](https://www.github.com/korom42/legendary_kernel_tweaks)) — pod gry/CPU; nie ma dowodu na korzyść dla dźwięku, a PerfMTK celuje w Mali (ten układ ma PowerVR).
+- Dokumentacja AOSP o [przyczynach opóźnień i underrunów](https://source.android.com/docs/core/audio/latency/contrib): planowanie CFS, wątki czasu rzeczywistego, długie obsługi przerwań i oszczędzanie energii; większe bufory pomagają kosztem opóźnienia.
 
 ### 🛠️ Co jeszcze można zrobić?
 
@@ -517,6 +563,51 @@ The `g88_serial_persist.zip` module (in this repo) sets a unique serial number o
 The G88 has no SIM, and its modem (MD1) crashes and is reset every ~15 s (`ccci_mdinit` / `gsm0710muxd`), waking the CPU. The `oilsky_modem_viper_keep.zip` module (in this repo) stops these services after boot and also keeps the Viper4Android process alive: when Android kills it, MTK blocks its restart via broadcast and the effect disappears (the volume suddenly gets louder), so the module restarts the app (launches the activity and goes back) and exempts it from standby. Install: Magisk → Modules → Install from storage → select `oilsky_modem_viper_keep.zip` → reboot. Reversible: `touch /data/adb/modules/oilsky_modem_viper_keep/disable`.
 
 The `allapps_doze_whitelist.zip` module (in this repo) adds every user-installed app to the Doze whitelist on every boot and lets it run in the background.
+
+# 🧭 Module install order and verification
+
+Unlocking and root are covered above. After that:
+
+**Back up before adding modules.** Dump `boot_a` through mtkclient in BROM mode (`mtk r boot_a boot_a.bin`) and ideally every partition (`mtk rl <dir>`). Without a spare slot, BROM plus this backup is your rescue.
+
+**Order** (Magisk → Modules → Install from storage), one reboot at the end:
+1. `g88_serial_persist.zip` — unique USB serial (handy with several MTK devices).
+2. `aml.zip` / `acp.zip` / `overlayfs.zip` — as in the audio_policy and Viper sections above.
+3. Viper4Android (see "Install Viper4Android").
+4. `allapps_doze_whitelist.zip` — less stutter after the screen turns off.
+5. `oilsky_modem_viper_keep.zip` — ends the modem reset loop and keeps Viper alive.
+
+Modules on my G88 (as of 2026-11-30): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
+
+**Verification** (everything through `adb shell su -c "..."`):
+- Modem stopped: `getprop init.svc.ccci_mdinit` → `stopped`, and `dmesg` no longer collects `MD exception` lines.
+- Viper alive: `pidof com.wstxda.viper4android`.
+- Effect attached while playing: `dumpsys media.audio_flinger | grep "Effect Chains"` (non-zero = effect active); **always confirm by ear, on headphones**.
+- Underruns (crackles): `dumpsys media.audio_flinger`, the `AudioOut_D` section, the `underruns=` and `raw underrun counters` lines.
+
+**When a module gets in the way:** `touch /data/adb/modules/<id>/disable` and reboot, or disable it in the Magisk app. When the device does not boot: [BROM and mtkclient](https://github.com/bkerler/mtkclient) (see the boot.img extraction section) or Flash Tool.
+
+# 💡 Tips and findings
+
+Checked on the G88 (2026-11-30, firmware `R04_62_HIFI_4_32_4.02inch_NV3051F_H411_20251204`); the G88 and the ZAQE P30 share the same MT6765 software base, so many findings carry over (see [zaqe-p30](https://github.com/pmcmal/zaqe-p30), which has more).
+- **Modem in a loop.** With no SIM the MD1 modem crashes and is reset every ~15 s (`RILMUXD`, `ccci_mdinit`), waking the CPU. Stopping the services (module `oilsky_modem_viper_keep`) ends the loop.
+- **MTK blocks process starts by broadcast** (`suppress to start process of staticReceiver`). When Android kills the Viper4Android app, a plain broadcast will not bring it back; starting an activity and pressing Back does.
+- **Without Viper the volume jumps** (its preamp and limiter are gone). Keep the headphone volume low until you are sure the effect works.
+- **`loadavg` around 13 on an idle system is not load.** On the G88 I measured 13.1 with plenty of idle CPU. Use `top` and `/proc/pressure/*` to judge load.
+- **Mixer buffer.** `AudioOut_D` (48 kHz) has a 256-frame HAL buffer (about 5 ms), `AudioOut_15` (44.1 kHz) 2048 frames.
+- **Audio threads.** `AudioOut_D` and `AudioOut_15` run as normal CFS threads (`SCHED_OTHER`, nice −19); only `FastMixer` is `SCHED_FIFO` (prio 3). Notably, this is so **even with the audio-jitter-silencer module installed**. On the P30 I am testing an experimental `zaqe_audio_rt.zip` module ([zaqe-p30 repo](https://github.com/pmcmal/zaqe-p30)) that gives `AudioOut_*` `SCHED_FIFO` prio 2; it is generic (the threads have the same names) but **I have not tested it on the G88**, and I have not verified its audible effect even on the P30. The toybox syntax is `chrt -f -p PID PRIO`.
+- **ES9018** is powered only during playback; writing to `/proc/es9018*` panics the kernel (confirmed on the P30).
+- **The first boot after unlocking** and every boot show `orange state` (about 5 s delay in `lk`). Removing it requires patching `lk` via BROM and is risky — not done.
+
+# 🌐 What else could be squeezed out (from a web survey, not tested on the G88)
+
+These are the module authors' own descriptions; **I did not test them on this device**, so treat it as a list of ideas.
+- [Audio misc settings](https://github.com/Magisk-Modules-Alt-Repo/audio-misc-settings) — better AudioFlinger resampler, but it disables the effects framework, so it **breaks Viper4Android**.
+- [Audio jitter silencer](https://github.com/yzyhk904/audio-jitter-silencer) — raises audioserver's priority and tunes buffers (installed on mine).
+- [Hi-Res Audio](https://awesome.ecosyste.ms/projects/github.com%2Fadivenxnataly%2Fhi-resaudio) (MediaTek) — unlocks up to 32-bit/192 kHz in the audio policy; the gain is doubtful since the path already declares PCM up to 192 kHz.
+- [USB Samplerate Unlocker](https://magisk-web.pages.dev/modules/usb-samplerate-unlocker/) and [Audio samplerate changer](https://magisk-web.pages.dev/modules/audio-samplerate-changer) — for an external USB DAC, not the built-in ES9018.
+- "Performance" modules ([Uperf](https://ximitime.com/double-your-android-gaming-performance-with-the-uperf-module-5942/), [PerfMTK](https://awesome.ecosyste.ms/projects/github.com%2FJUANIMAN%2FPerfMTK), [LKT](https://www.github.com/korom42/legendary_kernel_tweaks)) — aimed at games/CPU; no evidence of a benefit for audio, and PerfMTK targets Mali (this chip has a PowerVR).
+- AOSP documentation on the [causes of latency and underruns](https://source.android.com/docs/core/audio/latency/contrib): CFS scheduling, real-time threads, long interrupt handlers and power management; bigger buffers help at the cost of latency.
 
 # 🛠️ What else can be done?
 
