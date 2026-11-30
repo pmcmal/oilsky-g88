@@ -203,7 +203,8 @@ Aby uzyskać najlepsze wrażenia dźwiękowe, wykonaj poniższe kroki.
 
 ---
 
-> [!TIP]
+> **💡 Tip**
+>
 > ☕ Jeśli pomogłem, postaw mi kawę, poświęciłem na to kilka wieczorów :) https://tipped.pl/pmcmalec
 
 ---
@@ -544,7 +545,8 @@ To get the best audio experience, follow these steps
 ---
 
 
-> [!TIP]
+> **💡 Tip**
+>
 > ☕ If I helped, give me a tip, I spent several evenings on it :) https://tipped.pl/pmcmalec
 
 
