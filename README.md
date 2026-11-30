@@ -233,6 +233,7 @@ Root i odblokowanie bootloadera opisują sekcje wyżej. Po nich:
 3. Viper4Android (patrz sekcja „Instalacja Viper4Android").
 4. `allapps_doze_whitelist.zip` — mniej zacinania po zgaszeniu ekranu.
 5. `oilsky_modem_viper_keep.zip` — koniec pętli resetów modemu i pilnowanie Vipera.
+6. Opcjonalnie: `oilsky_debloat_light.zip` — wyłącza krótką listę zbędnych pakietów Google (kalendarz, feedback, partnersetup, cellbroadcast itd.; lista w `packages.txt`) i lokalizację. Usunięcie modułu w Magisku przywraca pakiety; wyłączenie plikiem `disable` ich NIE przywraca.
 
 Zestaw modułów na moim G88 (stan z 30.11.2026): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
 
@@ -578,6 +579,7 @@ Unlocking and root are covered above. After that:
 3. Viper4Android (see "Install Viper4Android").
 4. `allapps_doze_whitelist.zip` — less stutter after the screen turns off.
 5. `oilsky_modem_viper_keep.zip` — ends the modem reset loop and keeps Viper alive.
+6. Optional: `oilsky_debloat_light.zip` — disables a short list of unneeded Google packages (calendar, feedback, partnersetup, cellbroadcast etc.; list in `packages.txt`) and location. Removing the module in Magisk restores the packages; disabling it with a `disable` file does NOT.
 
 Modules on my G88 (as of 2026-11-30): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
 
