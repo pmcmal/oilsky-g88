@@ -222,14 +222,24 @@ G88 nie ma karty SIM, a modem (MD1) co ok. 15 s wpada w wyjątek i jest resetowa
 
 Moduł `allapps_doze_whitelist.zip` (w tym repo) przy każdym starcie dodaje wszystkie zainstalowane aplikacje użytkownika do whitelisty Doze i pozwala im działać w tle.
 
+### ⚙️ Moduł: ustawienia systemowe (`oilsky_tweaks.zip`)
+Jeden moduł zamiast kilku. Instalacja: Magisk → Moduły → Zainstaluj z pamięci → `oilsky_tweaks.zip` → reboot. Po starcie systemu włącza trzy poprawki: **governor `performance` tylko podczas grania** (poza graniem `schedutil`), **`cpufreq_sched_disable=1`** (rzadsze chwilowe spadki zegara CPU przy przyciemnianiu ekranu, co na P30 zmniejszyło przycinanie) oraz **swappiness** grup pamięci (system 40, aplikacje 50). Każdą część można wyłączyć w `/data/adb/oilsky_tweaks.conf` (linia `nazwa=0`, po restarcie). Zastępuje osobny moduł swappiness fix; jeśli go masz, wyłącz go (plik `disable`).
+
 ### 🧩 TWRP (recovery) dla G88
 Działający TWRP 3.7.1 (Android 12), do pobrania w [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, dwa obrazy: bez roota i z Magiskiem 30.7). Sprawdzone na G88 (MT6762, Virtual A/B): GUI i dotyk (ekran 640×1136), ADB, **`/data` odszyfrowane (bez hasła)**, backup partycji na kartę SD, *Reboot → System*. MTP nie jest obsługiwany (tylko ADB), tak jak w wersji dla P30.
-- Wgranie: `fastboot flash boot_a <obraz>`. Zwykły restart uruchamia Androida, a TWRP wchodzi przez `adb reboot recovery` (ADB w TWRP po ok. 40 s).
-- Obraz z Magiskiem daje root i TWRP w jednym obrazie; po wgraniu `g88_serial_persist` i pozostałe moduły działają jak dotąd.
-- Obraz zawiera poprawkę komunikatu „Failed to unmount /vendor" przy backupie (po odszyfrowaniu `/data` TWRP zwalnia `/vendor`).
-- ⚠️ **Slot B jest pusty, więc nie ma slotu zapasowego.** Zrób najpierw kopię `boot_a` (np. z roota: `dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img`). Gdy urządzenie nie wstaje: BROM i [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a <kopia>` (kombinacja klawiszy do BROM nie była tu sprawdzana; w P30 to Prev + Next przy wpinaniu USB). `fastboot boot` jest ignorowane przez ten bootloader.
-- Przy wgrywaniu odepnij inne urządzenia z MediaTekiem: w trybie fastboot G88 i P30 mają ten sam numer seryjny `0123456789ABCDEF`.
-- Pasuje tylko do stockowego firmware G88 z tej rodziny (`R04_62_HIFI_4_32_402inch_NV3051F`); to samo oprogramowanie bazowe co P30, ale własny kernel, dtb i motyw.
+
+**Jak wgrać, krok po kroku:**
+1. Pobierz `twrp_g88.zip` z Release i rozpakuj. Do wyboru: `boot_twrp_g88_magisk30.7.img` (TWRP + root) albo `boot_twrp_g88.img` (TWRP bez roota).
+2. Zrób kopię obecnego bootu (ratunek, bo slot B jest pusty): `adb shell su -c "dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img"`, potem `adb pull /sdcard/boot_a.img`.
+3. Odepnij od komputera inne urządzenia MediaTek (w trybie fastboot G88 i P30 mają ten sam numer seryjny `0123456789ABCDEF`).
+4. Przejdź do bootloadera: `adb reboot bootloader`.
+5. Wgraj obraz: `fastboot flash boot_a boot_twrp_g88_magisk30.7.img` (albo nazwa wybranego pliku).
+6. Uruchom system: `fastboot reboot`. Zwykły restart zawsze uruchamia Androida.
+7. Wejście do TWRP: `adb reboot recovery` (ADB w TWRP pojawia się po ok. 40 s). Powrót do systemu: w TWRP *Reboot → System*.
+
+**Gdy urządzenie nie wstaje:** wejdź w BROM i wgraj kopię z kroku 2 przez [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a boot_a.img` (kombinacja klawiszy do BROM nie była na G88 sprawdzana; w P30 to Prev + Next przy wpinaniu USB). `fastboot boot` jest w tym bootloaderze ignorowane.
+
+Dobrze wiedzieć: obraz z Magiskiem to root i TWRP w jednym; moduły (np. `g88_serial_persist`) działają jak dotąd. Obraz ma poprawkę komunikatu „Failed to unmount /vendor” przy backupie (komunikat przy samym starcie TWRP zostaje, jest kosmetyczny). Pasuje tylko do stockowego firmware G88 z tej rodziny (`R04_62_HIFI_4_32_402inch_NV3051F`).
 
 ### 🧭 Kolejność instalacji modułów i weryfikacja
 
@@ -243,7 +253,8 @@ Root i odblokowanie bootloadera opisują sekcje wyżej. Po nich:
 3. Viper4Android (patrz sekcja „Instalacja Viper4Android").
 4. `allapps_doze_whitelist.zip` — mniej zacinania po zgaszeniu ekranu.
 5. `oilsky_modem_viper_keep.zip` — koniec pętli resetów modemu i pilnowanie Vipera.
-6. Opcjonalnie: `oilsky_debloat_light.zip` — wyłącza krótką listę zbędnych pakietów Google (kalendarz, feedback, partnersetup, cellbroadcast itd.; lista w `packages.txt`) i lokalizację. Usunięcie modułu w Magisku przywraca pakiety; wyłączenie plikiem `disable` ich NIE przywraca.
+6. `oilsky_tweaks.zip` — governor tylko podczas grania, mniej spadków zegara CPU, swappiness.
+7. Opcjonalnie: `oilsky_debloat_light.zip` — wyłącza krótką listę zbędnych pakietów Google (kalendarz, feedback, partnersetup, cellbroadcast itd.; lista w `packages.txt`) i lokalizację. Usunięcie modułu w Magisku przywraca pakiety; wyłączenie plikiem `disable` ich NIE przywraca.
 
 Zestaw modułów na moim G88 (stan z 30.11.2026): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
 
@@ -263,7 +274,7 @@ Sprawdzone na G88 (30.11.2026, firmware `R04_62_HIFI_4_32_4.02inch_NV3051F_H411_
 - **Bez Vipera głośność skacze** (znika jego preamp i limiter). Trzymaj głośność nisko na słuchawkach, dopóki nie masz pewności, że efekt działa.
 - **`loadavg` ok. 13 przy bezczynnym systemie to nie jest obciążenie.** Na G88 mierzyłem 13,1 przy znacznej bezczynności CPU. Do oceny obciążenia używaj `top` i `/proc/pressure/*`.
 - **Bufor miksera.** `AudioOut_D` (48 kHz) ma bufor HAL 256 ramek (ok. 5 ms), `AudioOut_15` (44,1 kHz) 2048 ramek.
-- **Wątki audio.** `AudioOut_D` i `AudioOut_15` działają jako zwykłe wątki CFS (`SCHED_OTHER`, nice −19); tylko `FastMixer` ma `SCHED_FIFO` (prio 3). Warto zauważyć, że tak jest **mimo zainstalowanego modułu audio-jitter-silencer**. Na P30 testuję eksperymentalny moduł `zaqe_audio_rt.zip` ([repo zaqe-p30](https://github.com/pmcmal/zaqe-p30)), który nadaje `AudioOut_*` `SCHED_FIFO` prio 2; jest generyczny (wątki nazywają się tak samo), ale **na G88 go nie testowałem** i jego wpływu na słuch nie zweryfikowałem nawet na P30. Składnia toybox to `chrt -f -p PID PRIO`.
+- **Wątki audio.** `AudioOut_D` i `AudioOut_15` działają jako zwykłe wątki CFS (`SCHED_OTHER`, nice −19); tylko `FastMixer` ma `SCHED_FIFO` (prio 3). Warto zauważyć, że tak jest **mimo zainstalowanego modułu audio-jitter-silencer**. Składnia toybox to `chrt -f -p PID PRIO`.
 - **ES9018** jest zasilany tylko podczas odtwarzania; zapis do `/proc/es9018*` powoduje panic jądra (potwierdzone na P30).
 - **Pierwszy start po odblokowaniu** i każdy start pokazują `orange state` (ok. 5 s opóźnienia w `lk`). Usunięcie wymaga patchowania `lk` przez BROM i jest ryzykowne — nie zrobione.
 
@@ -594,14 +605,24 @@ The G88 has no SIM, and its modem (MD1) crashes and is reset every ~15 s (`ccci_
 
 The `allapps_doze_whitelist.zip` module (in this repo) adds every user-installed app to the Doze whitelist on every boot and lets it run in the background.
 
+### ⚙️ Module: system tweaks (`oilsky_tweaks.zip`)
+One module instead of several. Install: Magisk → Modules → Install from storage → `oilsky_tweaks.zip` → reboot. After boot it applies three tweaks: **governor `performance` only while audio plays** (`schedutil` otherwise), **`cpufreq_sched_disable=1`** (rarer brief CPU clock dips when the screen dims, which reduced stutter on the P30) and **swappiness** of the memory groups (system 40, apps 50). Each part can be switched off in `/data/adb/oilsky_tweaks.conf` (a `name=0` line, after a reboot). It replaces the separate swappiness fix module; if you have it, disable it (a `disable` file).
+
 # 🧩 TWRP (recovery) for the G88
 A working TWRP 3.7.1 (Android 12), downloadable from the [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, two images: no root and with Magisk 30.7). Verified on the G88 (MT6762, Virtual A/B): GUI and touch (640x1136 screen), ADB, **`/data` decrypted (no password)**, partition backup to an SD card, *Reboot -> System*. MTP is not supported (ADB only), same as in the P30 build.
-- Flash: `fastboot flash boot_a <image>`. A plain reboot boots Android; TWRP is entered with `adb reboot recovery` (ADB in TWRP after ~40 s).
-- The Magisk image gives root and TWRP in one image; after flashing, `g88_serial_persist` and the other modules work as before.
-- The image includes a fix for the "Failed to unmount /vendor" message at the end of a backup (after decrypting `/data` TWRP releases `/vendor`).
-- ⚠️ **Slot B is empty, so there is no fallback slot.** Back up `boot_a` first (e.g. as root: `dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img`). If the device does not boot: BROM and [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a <backup>` (the BROM key combination was not checked on this device; on the P30 it is Prev + Next while plugging USB). `fastboot boot` is ignored by this bootloader.
-- Unplug other MediaTek devices before flashing: in fastboot the G88 and the P30 share the serial `0123456789ABCDEF`.
-- Fits the stock G88 firmware of this family only (`R04_62_HIFI_4_32_402inch_NV3051F`); same base software as the P30 but its own kernel, dtb and theme.
+
+**How to flash, step by step:**
+1. Download `twrp_g88.zip` from the Release and unzip it. Pick `boot_twrp_g88_magisk30.7.img` (TWRP + root) or `boot_twrp_g88.img` (TWRP without root).
+2. Back up the current boot (your rescue, since slot B is empty): `adb shell su -c "dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img"`, then `adb pull /sdcard/boot_a.img`.
+3. Unplug other MediaTek devices from the computer (in fastboot the G88 and the P30 share the serial `0123456789ABCDEF`).
+4. Go to the bootloader: `adb reboot bootloader`.
+5. Flash the image: `fastboot flash boot_a boot_twrp_g88_magisk30.7.img` (or the file you picked).
+6. Start the system: `fastboot reboot`. A plain reboot always boots Android.
+7. Enter TWRP: `adb reboot recovery` (ADB in TWRP appears after ~40 s). Back to the system: *Reboot -> System* in TWRP.
+
+**If the device does not boot:** enter BROM and write the backup from step 2 with [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a boot_a.img` (the BROM key combination was not checked on the G88; on the P30 it is Prev + Next while plugging USB). `fastboot boot` is ignored by this bootloader.
+
+Good to know: the Magisk image is root and TWRP in one; modules (e.g. `g88_serial_persist`) work as before. The image has a fix for the "Failed to unmount /vendor" message at the end of a backup (the message at TWRP start remains, it is cosmetic). Fits the stock G88 firmware of this family only (`R04_62_HIFI_4_32_402inch_NV3051F`).
 
 # 🧭 Module install order and verification
 
@@ -615,7 +636,8 @@ Unlocking and root are covered above. After that:
 3. Viper4Android (see "Install Viper4Android").
 4. `allapps_doze_whitelist.zip` — less stutter after the screen turns off.
 5. `oilsky_modem_viper_keep.zip` — ends the modem reset loop and keeps Viper alive.
-6. Optional: `oilsky_debloat_light.zip` — disables a short list of unneeded Google packages (calendar, feedback, partnersetup, cellbroadcast etc.; list in `packages.txt`) and location. Removing the module in Magisk restores the packages; disabling it with a `disable` file does NOT.
+6. `oilsky_tweaks.zip` — governor only while playing, fewer CPU clock dips, swappiness.
+7. Optional: `oilsky_debloat_light.zip` — disables a short list of unneeded Google packages (calendar, feedback, partnersetup, cellbroadcast etc.; list in `packages.txt`) and location. Removing the module in Magisk restores the packages; disabling it with a `disable` file does NOT.
 
 Modules on my G88 (as of 2026-11-30): ViPER4Android-RE-Fork, ACP, AML, overlayfs/magisk_overlayfs, audio-jitter-silencer, swappiness fix, allapps_doze_whitelist, oilsky_modem_viper_keep.
 
@@ -635,7 +657,7 @@ Checked on the G88 (2026-11-30, firmware `R04_62_HIFI_4_32_4.02inch_NV3051F_H411
 - **Without Viper the volume jumps** (its preamp and limiter are gone). Keep the headphone volume low until you are sure the effect works.
 - **`loadavg` around 13 on an idle system is not load.** On the G88 I measured 13.1 with plenty of idle CPU. Use `top` and `/proc/pressure/*` to judge load.
 - **Mixer buffer.** `AudioOut_D` (48 kHz) has a 256-frame HAL buffer (about 5 ms), `AudioOut_15` (44.1 kHz) 2048 frames.
-- **Audio threads.** `AudioOut_D` and `AudioOut_15` run as normal CFS threads (`SCHED_OTHER`, nice −19); only `FastMixer` is `SCHED_FIFO` (prio 3). Notably, this is so **even with the audio-jitter-silencer module installed**. On the P30 I am testing an experimental `zaqe_audio_rt.zip` module ([zaqe-p30 repo](https://github.com/pmcmal/zaqe-p30)) that gives `AudioOut_*` `SCHED_FIFO` prio 2; it is generic (the threads have the same names) but **I have not tested it on the G88**, and I have not verified its audible effect even on the P30. The toybox syntax is `chrt -f -p PID PRIO`.
+- **Audio threads.** `AudioOut_D` and `AudioOut_15` run as normal CFS threads (`SCHED_OTHER`, nice −19); only `FastMixer` is `SCHED_FIFO` (prio 3). Notably, this is so **even with the audio-jitter-silencer module installed**. The toybox syntax is `chrt -f -p PID PRIO`.
 - **ES9018** is powered only during playback; writing to `/proc/es9018*` panics the kernel (confirmed on the P30).
 - **The first boot after unlocking** and every boot show `orange state` (about 5 s delay in `lk`). Removing it requires patching `lk` via BROM and is risky — not done.
 
