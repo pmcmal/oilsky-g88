@@ -32,6 +32,7 @@
 - Firmware i narzędzia (kilka wskazówek i plików)
 - Patchowanie pliku audio_policy.xml
 - Instalacja Viper4Android (korektor i efekty audio)
+- 🧩 TWRP (recovery) dla G88
 - Kolejność instalacji modułów i weryfikacja, wskazówki i odkrycia, co jeszcze można wycisnąć
 - Bonus i plany na przyszłość (może pomożesz?)
 
@@ -221,6 +222,15 @@ G88 nie ma karty SIM, a modem (MD1) co ok. 15 s wpada w wyjątek i jest resetowa
 
 Moduł `allapps_doze_whitelist.zip` (w tym repo) przy każdym starcie dodaje wszystkie zainstalowane aplikacje użytkownika do whitelisty Doze i pozwala im działać w tle.
 
+### 🧩 TWRP (recovery) dla G88
+Działający TWRP 3.7.1 (Android 12), do pobrania w [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, dwa obrazy: bez roota i z Magiskiem 30.7). Sprawdzone na G88 (MT6762, Virtual A/B): GUI i dotyk (ekran 640×1136), ADB, **`/data` odszyfrowane (bez hasła)**, backup partycji na kartę SD, *Reboot → System*. MTP nie jest obsługiwany (tylko ADB), tak jak w wersji dla P30.
+- Wgranie: `fastboot flash boot_a <obraz>`. Zwykły restart uruchamia Androida, a TWRP wchodzi przez `adb reboot recovery` (ADB w TWRP po ok. 40 s).
+- Obraz z Magiskiem daje root i TWRP w jednym obrazie; po wgraniu `g88_serial_persist` i pozostałe moduły działają jak dotąd.
+- Obraz zawiera poprawkę komunikatu „Failed to unmount /vendor" przy backupie (po odszyfrowaniu `/data` TWRP zwalnia `/vendor`).
+- ⚠️ **Slot B jest pusty, więc nie ma slotu zapasowego.** Zrób najpierw kopię `boot_a` (np. z roota: `dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img`). Gdy urządzenie nie wstaje: BROM i [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a <kopia>` (kombinacja klawiszy do BROM nie była tu sprawdzana; w P30 to Prev + Next przy wpinaniu USB). `fastboot boot` jest ignorowane przez ten bootloader.
+- Przy wgrywaniu odepnij inne urządzenia z MediaTekiem: w trybie fastboot G88 i P30 mają ten sam numer seryjny `0123456789ABCDEF`.
+- Pasuje tylko do stockowego firmware G88 z tej rodziny (`R04_62_HIFI_4_32_402inch_NV3051F`); to samo oprogramowanie bazowe co P30, ale własny kernel, dtb i motyw.
+
 ### 🧭 Kolejność instalacji modułów i weryfikacja
 
 Root i odblokowanie bootloadera opisują sekcje wyżej. Po nich:
@@ -270,11 +280,11 @@ To są opisy autorów modułów; **nie testowałem ich na tym urządzeniu**, wi�
 ### 🛠️ Co jeszcze można zrobić?
 
 - 📱 Project Treble: portowanie nowszego, czystego Androida (GSI).
-- 🏗️ TWRP Recovery: rozwijanie custom recovery dla łatwiejszych modyfikacji.
+- 🏗️ TWRP Recovery: gotowy (patrz sekcja wyżej); dalej: pełny backup i przywracanie systemu przez TWRP.
 - 📉 Redukcja szumów: modyfikacja plików /vendor w celu redukcji szumu przy niskiej głośności.
 - ⚡ Optymalizacja: moduły Magiska poprawiające szybkość systemu.
 - 🎶 Aplikacje HiFi: instalacja zaawansowanych aplikacji do odtwarzania (Poweramp, UAPP).
-- 🧹 Debloating: usuwanie zbędnych usług (do czasu pojawienia się TWRP).
+- 🧹 Debloating: usuwanie zbędnych usług.
 
 </details>
 
@@ -296,6 +306,8 @@ To są opisy autorów modułów; **nie testowałem ich na tym urządzeniu**, wi�
 - Patching audio_policy.xml file
 
 - Viper4Android Installation (for EQ and audio effects)
+
+- TWRP (recovery) for the G88
 
 -  Bonus & Future plans (maybe you can help?)
 
@@ -567,6 +579,15 @@ The G88 has no SIM, and its modem (MD1) crashes and is reset every ~15 s (`ccci_
 
 The `allapps_doze_whitelist.zip` module (in this repo) adds every user-installed app to the Doze whitelist on every boot and lets it run in the background.
 
+# 🧩 TWRP (recovery) for the G88
+A working TWRP 3.7.1 (Android 12), downloadable from the [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, two images: no root and with Magisk 30.7). Verified on the G88 (MT6762, Virtual A/B): GUI and touch (640x1136 screen), ADB, **`/data` decrypted (no password)**, partition backup to an SD card, *Reboot -> System*. MTP is not supported (ADB only), same as in the P30 build.
+- Flash: `fastboot flash boot_a <image>`. A plain reboot boots Android; TWRP is entered with `adb reboot recovery` (ADB in TWRP after ~40 s).
+- The Magisk image gives root and TWRP in one image; after flashing, `g88_serial_persist` and the other modules work as before.
+- The image includes a fix for the "Failed to unmount /vendor" message at the end of a backup (after decrypting `/data` TWRP releases `/vendor`).
+- ⚠️ **Slot B is empty, so there is no fallback slot.** Back up `boot_a` first (e.g. as root: `dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img`). If the device does not boot: BROM and [mtkclient](https://github.com/bkerler/mtkclient): `mtk w boot_a <backup>` (the BROM key combination was not checked on this device; on the P30 it is Prev + Next while plugging USB). `fastboot boot` is ignored by this bootloader.
+- Unplug other MediaTek devices before flashing: in fastboot the G88 and the P30 share the serial `0123456789ABCDEF`.
+- Fits the stock G88 firmware of this family only (`R04_62_HIFI_4_32_402inch_NV3051F`); same base software as the P30 but its own kernel, dtb and theme.
+
 # 🧭 Module install order and verification
 
 Unlocking and root are covered above. After that:
@@ -617,7 +638,7 @@ These are the module authors' own descriptions; **I did not test them on this de
 
 - 📱 Project Treble: Porting newer pure Android (GSI).
 
-- 🏗️ TWRP Recovery: Developing custom recovery for easier modifications.
+- 🏗️ TWRP Recovery: done (see the section above); next: full system backup and restore through TWRP.
 
 - 📉 Noise Reduction: Modifying /vendor files to reduce noise at low volumes.
 
@@ -625,6 +646,6 @@ These are the module authors' own descriptions; **I did not test them on this de
 
 - 🎶 HiFi Apps: Installing advanced playback apps (Poweramp, UAPP).
 
-- 🧹 Debloating: Removing unnecessary services (until TWRP is available).
+- 🧹 Debloating: Removing unnecessary services.
 
 </details>
