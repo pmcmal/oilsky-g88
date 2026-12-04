@@ -32,6 +32,7 @@
 - Firmware i narzędzia (kilka wskazówek i plików)
 - Patchowanie pliku audio_policy.xml
 - Instalacja Viper4Android (korektor i efekty audio)
+- 🔊 Dolby Atmos jako alternatywa dla Vipera
 - 🧩 TWRP (recovery) dla G88
 - Kolejność instalacji modułów i weryfikacja, wskazówki i odkrycia, co jeszcze można wycisnąć
 - Bonus i plany na przyszłość (może pomożesz?)
@@ -224,6 +225,27 @@ Moduł `allapps_doze_whitelist.zip` (w tym repo) przy każdym starcie dodaje wsz
 
 ### ⚙️ Moduł: ustawienia systemowe (`oilsky_tweaks.zip`)
 Jeden moduł zamiast kilku. Instalacja: Magisk → Moduły → Zainstaluj z pamięci → `oilsky_tweaks.zip` → reboot. Po starcie systemu włącza trzy poprawki: **governor `performance` tylko podczas grania** (poza graniem `schedutil`), **`cpufreq_sched_disable=1`** (rzadsze chwilowe spadki zegara CPU przy przyciemnianiu ekranu, co na P30 zmniejszyło przycinanie) oraz **swappiness** grup pamięci (system 40, aplikacje 50). Każdą część można wyłączyć w `/data/adb/oilsky_tweaks.conf` (linia `nazwa=0`, po restarcie). Zastępuje osobny moduł swappiness fix; jeśli go masz, wyłącz go (plik `disable`).
+
+### 🔊 Dolby Atmos jako alternatywa dla Vipera (`dolby/build_oilsky_dolby.py`)
+Dolby Atmos (DAX 1.9.3, biblioteki 32-bit) **działa na G88**, bo HAL efektów jest 32-bitowy. Ze względów licencyjnych **bloby Dolby nie są w tym repo**: skrypt `dolby/build_oilsky_dolby.py` pobiera je z publicznego modułu [reiryuki/Dolby-Atmos-Material-Design-Magisk-Module](https://github.com/reiryuki/Dolby-Atmos-Material-Design-Magisk-Module) i składa `oilsky_dolby.zip` na Twoim komputerze (Python 3 i internet, bez dodatkowych pakietów).
+
+**Wybierz jedno: Viper albo Dolby, nie oba naraz.** Oba moduły zapisują własny `audio_effects.xml`, więc działa tylko ten zamontowany jako ostatni, a dwa efekty jednocześnie to podwójne przetwarzanie i więcej CPU (w moim teście razem brzmiały średnio, więc nie polecam).
+
+| | Viper4Android RE Fork | Dolby Atmos |
+|---|---|---|
+| Pliki | moduł i aplikacja z [RE Fork](https://github.com/AndroidAudioMods/ViPER4Android/releases) (sekcja „Instalacja Viper4Android”) | `oilsky_dolby.zip` budowany skryptem `dolby/build_oilsky_dolby.py` |
+| Charakter | własny korektor i wiele ręcznych ustawień | gotowe profile (Music, Movie, Game, Voice), graficzny korektor 20 pasm |
+| Instalacja | wgraj moduł, restart, zainstaluj aplikację | zbuduj zip, wgraj, restart (aplikacja instaluje się sama) |
+
+**Jak zainstalować Dolby, krok po kroku:**
+1. Pobierz z tego repo folder `dolby/` i w jego katalogu uruchom na komputerze: `python build_oilsky_dolby.py`. Powstanie `oilsky_dolby.zip`.
+2. W Magisku **wyłącz moduł ViPER4Android-RE-Fork** (przełącznik albo pusty plik `disable` w `/data/adb/modules/ViPER4Android-RE-Fork/`).
+3. Skopiuj `oilsky_dolby.zip` na urządzenie: Magisk → Moduły → Zainstaluj z pamięci → wybierz plik.
+4. Zrestartuj. Po ok. minucie aplikacja Atmos (`com.atmos`) instaluje się sama.
+5. Otwórz Atmos, wybierz profil **Music** i włącz efekt. Weryfikacja: `dumpsys media.audio_flinger | grep -i dlb` pokazuje bibliotekę, a podczas grania „1 Effect Chains”.
+6. Powrót do Vipera: usuń moduł `oilsky_dolby` (to też odinstaluje Atmos), włącz z powrotem RE Fork i zrestartuj.
+
+Którego używać, to kwestia gustu. U siebie zostawiłem Viper4Android RE.
 
 ### 🧩 TWRP (recovery) dla G88
 Działający TWRP 3.7.1 (Android 12), do pobrania w [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, dwa obrazy: bez roota i z Magiskiem 30.7). Sprawdzone na G88 (MT6762, Virtual A/B): GUI i dotyk (ekran 640×1136), ADB, **`/data` odszyfrowane (bez hasła)**, backup partycji na kartę SD, *Reboot → System*. MTP nie jest obsługiwany (tylko ADB), tak jak w wersji dla P30.
@@ -607,6 +629,27 @@ The `allapps_doze_whitelist.zip` module (in this repo) adds every user-installed
 
 ### ⚙️ Module: system tweaks (`oilsky_tweaks.zip`)
 One module instead of several. Install: Magisk → Modules → Install from storage → `oilsky_tweaks.zip` → reboot. After boot it applies three tweaks: **governor `performance` only while audio plays** (`schedutil` otherwise), **`cpufreq_sched_disable=1`** (rarer brief CPU clock dips when the screen dims, which reduced stutter on the P30) and **swappiness** of the memory groups (system 40, apps 50). Each part can be switched off in `/data/adb/oilsky_tweaks.conf` (a `name=0` line, after a reboot). It replaces the separate swappiness fix module; if you have it, disable it (a `disable` file).
+
+### 🔊 Dolby Atmos as an alternative to Viper (`dolby/build_oilsky_dolby.py`)
+Dolby Atmos (DAX 1.9.3, 32-bit libraries) **works on the G88** because the effects HAL is 32-bit. For licensing reasons **the Dolby blobs are not in this repo**: the script `dolby/build_oilsky_dolby.py` downloads them from the public module [reiryuki/Dolby-Atmos-Material-Design-Magisk-Module](https://github.com/reiryuki/Dolby-Atmos-Material-Design-Magisk-Module) and assembles `oilsky_dolby.zip` on your computer (Python 3 and internet, no extra packages).
+
+**Pick one: Viper or Dolby, not both at once.** Both modules ship their own `audio_effects.xml`, so only the one mounted last is used, and two effects at once means double processing and more CPU (together they sounded mediocre in my test, so I do not recommend it).
+
+| | Viper4Android RE Fork | Dolby Atmos |
+|---|---|---|
+| Files | module and app from [RE Fork](https://github.com/AndroidAudioMods/ViPER4Android/releases) (section "Install Viper4Android") | `oilsky_dolby.zip` built by `dolby/build_oilsky_dolby.py` |
+| Character | its own equalizer and many manual settings | ready profiles (Music, Movie, Game, Voice), a 20-band graphic equalizer |
+| Install | flash the module, reboot, install the app | build the zip, flash, reboot (the app installs itself) |
+
+**How to install Dolby, step by step:**
+1. Download the `dolby/` folder from this repo and run in it on your computer: `python build_oilsky_dolby.py`. This creates `oilsky_dolby.zip`.
+2. In Magisk **switch off the ViPER4Android-RE-Fork module** (the toggle, or an empty `disable` file in `/data/adb/modules/ViPER4Android-RE-Fork/`).
+3. Copy `oilsky_dolby.zip` to the device: Magisk → Modules → Install from storage → pick the file.
+4. Reboot. After about a minute the Atmos app (`com.atmos`) installs itself.
+5. Open Atmos, pick the **Music** profile and enable the effect. Check: `dumpsys media.audio_flinger | grep -i dlb` shows the library, and during playback "1 Effect Chains".
+6. Back to Viper: remove the `oilsky_dolby` module (this also uninstalls Atmos), switch RE Fork back on and reboot.
+
+Which one to use is a matter of taste. On my own devices I left Viper4Android RE.
 
 # 🧩 TWRP (recovery) for the G88
 A working TWRP 3.7.1 (Android 12), downloadable from the [Release](https://github.com/pmcmal/oilsky-g88/releases/tag/twrp-g88) (`twrp_g88.zip`, two images: no root and with Magisk 30.7). Verified on the G88 (MT6762, Virtual A/B): GUI and touch (640x1136 screen), ADB, **`/data` decrypted (no password)**, partition backup to an SD card, *Reboot -> System*. MTP is not supported (ADB only), same as in the P30 build.
