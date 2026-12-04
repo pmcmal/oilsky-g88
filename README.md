@@ -286,6 +286,21 @@ To są opisy autorów modułów; **nie testowałem ich na tym urządzeniu**, wi�
 - 🎶 Aplikacje HiFi: instalacja zaawansowanych aplikacji do odtwarzania (Poweramp, UAPP).
 - 🧹 Debloating: usuwanie zbędnych usług.
 
+
+<details>
+<summary>🔬 Dla ciekawskich: jak usunąć 5-sekundowy ekran <code>orange state</code> (nie zrobione)</summary>
+
+Opóźnienie robi bootloader `lk` (partycja `lk_a`): po wykryciu odblokowanego bootloadera wyświetla „Orange State / Your device will boot in 5 seconds" i czeka. Moduł Magiska tego nie zmieni, bo to dzieje się przed startem Androida. Co trzeba by zrobić:
+1. Zrobić kopię `lk_a` (z roota: `dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a.bin`), a najlepiej też `lk_b`.
+2. Rozebrać obraz. Kod to 32-bitowy ARM ładowany pod `0x48000000`; plik ma 512-bajtowy nagłówek, więc adres w pamięci = offset w pliku + `0x47fffe00`. Teksty ostrzeżenia leżą ok. offsetu `0x84100`. Trzeba znaleźć funkcję, która je wyświetla, i wywołanie opóźnienia (ok. 5000 ms) zaraz po niej.
+3. Zmienić tę stałą na krótszą wartość albo wyzerować wywołanie (NOP), nie ruszając rozmiaru pliku.
+4. Sprawdzić, czy `lk` jest weryfikowany przez preloader (w logu `lk` widać `SBC=0`, co sugeruje, że nie; to hipoteza, nie sprawdzona) i czy nagłówek/suma wymagają poprawienia.
+5. Wgrać przez BROM: [mtkclient](https://github.com/bkerler/mtkclient), `mtk w lk_a lk_patched.bin` (BROM: Prev + Next przy wpinaniu USB na P30; na G88 kombinacja nie była sprawdzana).
+6. Jeśli urządzenie nie wstaje, wgrać oryginalny `lk_a` tą samą drogą.
+
+Stan: analiza zatrzymana na kroku 2 (teksty znalezione, ale kod, który się do nich odwołuje, nie został zlokalizowany). Na urządzeniach nic nie zmieniano. Ryzyko: błędny `lk` oznacza urządzenie, które nie startuje, aż przywrócisz je przez BROM; nie ma slotu zapasowego.
+
+</details>
 </details>
 
 ---
@@ -648,4 +663,19 @@ These are the module authors' own descriptions; **I did not test them on this de
 
 - 🧹 Debloating: Removing unnecessary services.
 
+
+<details>
+<summary>🔬 For the curious: how to remove the 5-second <code>orange state</code> screen (not done)</summary>
+
+The delay is made by the `lk` bootloader (partition `lk_a`): when it sees an unlocked bootloader it shows "Orange State / Your device will boot in 5 seconds" and waits. A Magisk module cannot change that, because it happens before Android starts. What would have to be done:
+1. Back up `lk_a` (as root: `dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a.bin`), preferably `lk_b` too.
+2. Disassemble the image. The code is 32-bit ARM loaded at `0x48000000`; the file has a 512-byte header, so memory address = file offset + `0x47fffe00`. The warning texts sit around offset `0x84100`. Find the function that shows them and the delay call (about 5000 ms) right after it.
+3. Change that constant to a shorter value or NOP the call, keeping the file size unchanged.
+4. Check whether the preloader verifies `lk` (the `lk` log shows `SBC=0`, which suggests it does not; a hypothesis, not verified) and whether the header/checksum needs fixing.
+5. Flash through BROM: [mtkclient](https://github.com/bkerler/mtkclient), `mtk w lk_a lk_patched.bin` (BROM: Prev + Next while plugging USB on the P30; the combination was not checked on the G88).
+6. If the device does not boot, write the original `lk_a` back the same way.
+
+Status: the analysis stopped at step 2 (the texts were found, but the code that references them was not located). Nothing was changed on the devices. Risk: a bad `lk` means a device that does not start until you restore it through BROM; there is no fallback slot.
+
+</details>
 </details>
